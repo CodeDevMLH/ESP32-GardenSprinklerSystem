@@ -225,9 +225,8 @@ My installation of the system is divided into modular enclosures for electrical 
 
 ### 1. Pump Chamber & Relay Box
 The pump housing contains the high-voltage switching and power supply infrastructure, separated from the low-voltage ESP32 controller:
-* **Relay & Power Box** (`relays_box.jpg`): Houses the relays, a **5V DC** power supply for the ESP32 and the relays, and a **24V AC** transformer for the valves.
+* **Relay & Power Box**: Houses the relays, a **5V DC** power supply for the ESP32 and the relays, and a **24V AC** transformer for the valves.
 * **Switched Pump Outlet**: The pump relay switches a dedicated mains socket into which the water pump is plugged.
-* **Pump Chamber** (`pump_box.jpg`): Weatherproof outdoor box housing the water manifold, valves, and the relay unit.
 
 <table width="100%">
   <colgroup>
@@ -245,8 +244,8 @@ The pump housing contains the high-voltage switching and power supply infrastruc
 </table>
 
 ### 2. Controller & Manual Switch Box
-* **Control Box** (`control_box.png`): Enclosure housing the ESP32 dev board and custom PCB, isolated from high-voltage components.
-* **Switch Box** (`switch_box.jpg`): Accessible operator panel with physical push buttons and status feedback LEDs.
+* **Control Box**: Enclosure housing the ESP32 dev board and custom PCB, isolated from high-voltage components.
+* **Switch Box**: Accessible operator panel with physical push buttons and status feedback LEDs inside the push buttons.
 
 <table width="100%">
   <colgroup>
@@ -264,8 +263,8 @@ The pump housing contains the high-voltage switching and power supply infrastruc
 </table>
 
 ### 3. Outdoor SHT Sensor & 3D-Printed Mount
-* **Outdoor Environmental Sensor** (`mounted.jpg`): SHT temperature and humidity sensor mounted outdoors for local microclimate.
-* **Custom 3D-Printed Sensor Bracket**: The 3D model is freely available on Thingiverse: **[3D-Printed SHT Sensor Mount on Thingiverse (Thing: 7416847)](https://www.thingiverse.com/thing:7416847)**.
+* **Outdoor Environmental Sensor**: SHT temperature and humidity sensor mounted outdoors for local microclimate.
+* **Custom 3D-Printed Sensor Bracket**: The 3D model is freely available on my Thingiverse: **[SHT Sensor Mount on Thingiverse (Thing: 7416847)](https://www.thingiverse.com/thing:7416847)**.
 
 <table width="100%">
   <colgroup>

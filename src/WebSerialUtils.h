@@ -2,12 +2,15 @@
 #define WEBSERIALUTILS_H
 
 #include <Arduino.h>
-#include <WebSerial.h>
 
-extern WebSerialClass WebSerial;
+void println(const char* message);
+void println(const String& message);
+void println(const __FlashStringHelper* message);
 
-void println(String message);
-void print(String message);
+void print(const char* message);
+void print(const String& message);
+void print(const __FlashStringHelper* message);
+
 void printFormatted(const char* format, ...);
 
 #endif  // WEBSERIALUTILS_H

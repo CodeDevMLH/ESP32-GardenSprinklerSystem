@@ -1,0 +1,14 @@
+BasedOnStyle: Google
+AllowShortIfStatementsOnASingleLine: WithoutElse
+IndentWidth: 4
+
+ColumnLimit: 100
+AlignConsecutiveAssignments: Consecutive
+
+# ContinuationIndentWidth: 4
+# SpaceBeforeAssignmentOperators: true
+# PointerAlignment: Left
+# SpacesInParentheses: false
+# SpacesInSquareBrackets: false
+# SortIncludes: Strict
+# IncludeBlocks: Regroup

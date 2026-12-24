@@ -3,30 +3,30 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
-#include <AsyncTCP.h>
 #include <time.h>
+
 #include "configuration.h"
 
 extern struct tm timeinfo;
 
-//extern const char *ntpServer1;
-extern const char *ntpServerBackUp;
-extern const char *Timezone;
-
+// NTP sync
 bool syncTimeWithNTP();
 bool updateLocaleTime();
 bool isTimeToSync(int hour, int minute);
-int getCurrentTimeInt();
-bool isTimeSlot(int startTime, int endTime);
-bool compareTime(int currentTime, int endTime);
-int convertTimeToInt(const String &timeStr);
-int calculateTime(int time, int duration);
+void initTimezone();
+void setManualTime(uint32_t epochTime);
+
+// Time accessors
+int getCurrentTimeInt();  // HHMM format
 int getHour();
 int getMinute();
-int getDayInt();
+int getDayOfWeek();  // 0=Sunday ... 6=Saturday (tm_wday)
+int getDayIndex();   // 0=Monday ... 6=Sunday (for config.days[])
 String getDayNameShort();
-String asctime();
-String strftime();
+
+// Time calculations
+int convertTimeToInt(const String& timeStr);
+int calculateTime(int time, int duration);
 String convertTimeToString(int timeInt);
 
 #endif  // NTP_H

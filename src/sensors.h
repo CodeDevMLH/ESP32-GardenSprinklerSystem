@@ -2,29 +2,44 @@
 #define SENSORS_H
 
 #include <Arduino.h>
-#include "WebSerialUtils.h"
 
-#include <DHT.h>
-//#include <Adafruit_Sensor.h>
-#include <OneWire.h>
-#include <DallasTemperature.h>
+#include "config.h"
 
-extern const int DHTPIN;
-extern const int OneWireBus;
-extern const int groundHumidityPin;
-extern const int groundHumidityPinDigital;
+// Cached reading from any sensor
+struct SensorReading {
+    float temperature       = NAN;
+    float humidity          = NAN;
+    float pressure          = NAN;  // hPa, only BME280
+    int soilMoisture        = -1;   // 0-100 %, -1 = not available
+    int rainPercent         = -1;   // 0-100 %, -1 = not available
+    bool valid              = false;
+    unsigned long timestamp = 0;
+};
 
-extern DHT dhtSensor; // Externe Deklaration des DHT-Objekts
-extern OneWire oneWire;
-extern DallasTemperature sensors;
+// Public API
+void initSensors();
+void readAllSensors();  // Call from loop (self-throttled)
+SensorReading getSensorReading(int index);
+bool isSensorAvailable(int index);
+String getSensorTypeName(SensorType type);
+int readSensorRaw(int index, int overrideDataPin = -1, int overridePowerPin = -1);
 
-void setupDHT();
-void readDHTSensor(float &temperature, float &humidity);
-float readDHTTemperature();
-float readDHTHumidity();
-float readGroundTemperature();
-int readGroundHumidity();
-//int readGroundHumidityDigital();
+// SHT Heater API
+bool triggerSensorHeater(int index, int durationSeconds = 10);
+bool isSensorHeating(int index = -1);
+int getSensorHeaterRemainingSeconds(int index);
+bool isSensorCooling(int index);
+void handleSensorHeaterLoop();
 
+// Aggregate convenience - returns first valid reading of each type
+float getTemperature();  // NAN if none available
+float getHumidity();     // NAN if none available
+float getPressure();     // NAN if none available
+int getSoilMoisture();   // -1 if none available
+int getRainPercent();    // -1 if none available
 
-#endif // SENSORS_H
+String getTemperatureSensorName();
+String getHumiditySensorName();
+String getSoilMoistureSensorName();
+
+#endif  // SENSORS_H

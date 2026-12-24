@@ -1,628 +1,245 @@
 <!DOCTYPE html>
-<html lang="de-DE">
+<html lang="de">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="author" content="CodeDevMLH" />
-  <title>Bewässerungssystem</title>
-  <link rel="icon" type="image/png" href="./favicon.png" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
-  <link rel="stylesheet" href="./style.css" />
-  <script src="./script.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ESP32 Garden Sprinkler System - Web-based irrigation control">
+    <title>Gartensprenger</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
 </head>
 
-<body onload="loadData()">
-  <header>
-    <h1><img src="./favicon.png" class="headicon" />Bewässerungssystem</h1>
-  </header>
-  <nav>
-    <a href="#home" onclick="showSection('home')"><i class="fas fa-home"></i><span> Startseite</span></a>
-    <a href="#timer" onclick="showSection('timer')"><i class="fas fa-clock"></i><span> Timer</span></a>
-    <a href="#timeclock" onclick="showSection('timeclock')"><i class="fas fa-calendar-alt"></i><span>
-        Zeitschaltuhr</span></a>
-    <a href="#settings" onclick="showSection('settings')"><i class="fas fa-cogs"></i><span> Einstellungen</span></a>
-    <a href="#about" onclick="showSection('about')"><i class="fas fa-info-circle"></i><span> Über</span></a>
-    <a href="#webserial" onclick="showSection('webserial')"><i class="fas fa-terminal"></i><span> Web-Serial</span></a>
-    <a href="#emergency-stop" onclick="emergency()" class="emergency-stop"><i
-        class="fas fa-exclamation-triangle"></i><span> NOT-AUS</span></a>
-  </nav>
-
-  <!-- Alert container -->
-  <div id="pageMessages"></div>
-  <!-- Modal Overlay -->
-  <div id="modalOverlay" class="modal-overlay">
-    <div class="modal">
-      <h2>Bestätigen</h2>
-      <p>Möchten Sie diese Aktion wirklich durchführen?</p>
-      <button class="btn-confirm" id="confirmButton">Bestätigen</button>
-      <button class="btn-cancel" id="cancelButton">Abbrechen</button>
-    </div>
-  </div>
-  <div id="modalEmergencyOverlay" class="modal-overlay">
-    <div class="modal">
-      <h2>NOTHALT</h2>
-      <p>Durch klicken auf Bestätigen wird der Nothalt aufgehoben</p>
-      <button class="btn-confirm" id="confirmButtonEmergency">Bestätigen</button>
-    </div>
-  </div>
-
-  <div class="container" id="home-content">
-    <h2><i class="fas fa-home icon"></i>Startseite</h2>
-    <h2><i class="fas fa-clock icon"></i>Server-Uhrzeit:</h2>
-    <p><span id="current-time">00:00:00</span> Uhr</p>
-
-    <h2>
-      <i class="fas fa-thermometer-half icon"></i>Temperatur, rel.
-      Luftfeuchte und Bodenfeuchtigkeit
-    </h2>
-    <p>
-      <span class="dht-lables">Temperatur: </span>
-      <span id="temperature">null</span>
-    </p>
-    <p>
-      <span class="dht-lables">Luftfeuchte: </span>
-      <span id="humidity">null</span>
-    </p>
-    <p>
-      <span class="dht-lables">Bodentemperatur: </span>
-      <span id="ground_temp">null</span>
-    </p>
-    <p>
-      <span class="dht-lables">Bodenfeuchtigkeit: </span>
-      <span id="ground_humidity">null</span>
-    </p>
-    <p>
-    <p>Niederschlag letzte <span id="nds24h-text">24</span>h: <span id="nds24h">null</span></p>
-    </p>
-    <p>
-    <p>Voraussichtlicher Niederschlag nächste <span id="nds24h-next-text">24</span>h: <span id="nds24h-next">null</span>
-    </p>
-    </p>
-
-    <h2><i class="fas fa-info-circle icon"></i>Status</h2>
-    <p>
-      <span>Pumpe:</span>
-      <span id="stat_pumpe">null</span>
-    </p>
-    <p>
-      <span>Kreis Nord:</span>
-      <span id="stat_kreis1">null</span>
-    </p>
-    <p>
-      <span>Kreis Süd:</span>
-      <span id="stat_kreis2">null</span>
-    </p>
-    <p>
-      <span class="actionEnabled">Action:</span>
-      <span class="actionEnabled" id="stat_action">null</span>
-    </p>
-    <p>
-      <span>Timer Nord:</span>
-      <span id="kreis1-timer-stat">null</span>
-    </p>
-    <p>
-      <span>Timer Süd:</span>
-      <span id="kreis2-timer-stat">null</span>
-    </p>
-
-    <div>
-      <h2><i class="fas fa-sliders-h icon"></i>Manuelle Steuerung</h2>
-      <input type="button" id="valve1-button" class="manualControl red" onclick="toggleValve1(this)" value="Nord AN" />
-      <input type="button" id="valve2-button" class="manualControl red" onclick="toggleValve2(this)" value="Süd AN" />
-      <input type="button" id="action-button" class="actionEnabled manualControl red" onclick="toggleAction(this)" value="Action AN" />
-      <input type="button" id="pump-button" class="manualControl red" onclick="togglePump(this)" value="Pumpe AN" />
+<body>
+    <!-- Global emergency banner -->
+    <div class="emergency-banner" id="emergency-banner">
+        <span style="display:inline-flex; align-items:center; gap:6px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="1.5em" height="1.5em" viewBox="0 0 24 24"
+                style="flex-shrink: 0;">
+                <path d="M0 0h24v24H0z" fill="none" />
+                <path fill="currentColor"
+                    d="M2.725 21q-.275 0-.5-.137t-.35-.363t-.137-.488t.137-.512l9.25-16q.15-.25.388-.375T12 3t.488.125t.387.375l9.25 16q.15.25.138.513t-.138.487t-.35.363t-.5.137zm1.725-2h15.1L12 6zm8.263-1.287Q13 17.425 13 17t-.288-.712T12 16t-.712.288T11 17t.288.713T12 18t.713-.288m0-3Q13 14.425 13 14v-3q0-.425-.288-.712T12 10t-.712.288T11 11v3q0 .425.288.713T12 15t.713-.288M12 12.5" />
+            </svg>
+            <span data-t="emergencyBannerText">NOT-AUS AKTIV - Alle Kanäle gesperrt</span>
+        </span>
+        <button onclick="releaseEmergency()" data-t="emergencyRelease">Aufheben</button>
     </div>
 
-    <hr />
-    <div>
-      <h2><i class="fas fa-user-clock icon"></i>Zeitsteuerung</h2>
-      <label class="switch">
-        <span class="switch-label">Zeitsteuerung:</span>
-        <input type="checkbox" id="zeitsteuerung-aktiv" onchange="toggleSetTimetable()">
-        <span class="slider round"></span>
-      </label>
-      <br />
-      <label class="switch">
-        <span class="switch-label">Niederschlag berücksichtigen:</span>
-        <input type="checkbox" id="nds-data" onchange="toggleRain()">
-        <span class="slider round"></span>
-      </label>
-      <br />
-      <label class="switch">
-        <span class="switch-label">Voraussichtlichen Niederschlag berücksichtigen:</span>
-        <input type="checkbox" id="nds-data-forecast" onchange="toggleRainForecast()">
-        <span class="slider round"></span>
-      </label>
-      <br />
-      <label class="switch">
-        <span class="switch-label">Nach Abenddämmerung sprengen:</span>
-        <input type="checkbox" id="mention-sunset" onchange="toggleSunset()">
-        <span class="slider round"></span>
-      </label>
-      <br />
-
-      <table>
-        <tr>
-          <th>Wochentag</th>
-          <th>Aktiv</th>
-          <th>Einschalt-Zeit</th>
-          <th>Timer Nord</th>
-          <th>Timer Süd</th>
-        </tr>
-        <tr>
-          <td>Montag</td>
-          <td id="enabled-monday"></td>
-          <td id="view-monday-on-time"></td>
-          <td id="view-monday-timer1"></td>
-          <td id="view-monday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Dienstag</td>
-          <td id="enabled-tuesday"></td>
-          <td id="view-tuesday-on-time"></td>
-          <td id="view-tuesday-timer1"></td>
-          <td id="view-tuesday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Mittwoch</td>
-          <td id="enabled-wednesday"></td>
-          <td id="view-wednesday-on-time"></td>
-          <td id="view-wednesday-timer1"></td>
-          <td id="view-wednesday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Donnerstag</td>
-          <td id="enabled-thursday"></td>
-          <td id="view-thursday-on-time"></td>
-          <td id="view-thursday-timer1"></td>
-          <td id="view-thursday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Freitag</td>
-          <td id="enabled-friday"></td>
-          <td id="view-friday-on-time"></td>
-          <td id="view-friday-timer1"></td>
-          <td id="view-friday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Samstag</td>
-          <td id="enabled-saturday"></td>
-          <td id="view-saturday-on-time"></td>
-          <td id="view-saturday-timer1"></td>
-          <td id="view-saturday-timer2"></td>
-        </tr>
-        <tr>
-          <td>Sonntag</td>
-          <td id="enabled-sunday"></td>
-          <td id="view-sunday-on-time"></td>
-          <td id="view-sunday-timer1"></td>
-          <td id="view-sunday-timer2"></td>
-        </tr>
-      </table>
+    <!-- Mobile Navbar -->
+    <div class="mobile-navbar">
+        <button class="hamburger" onclick="toggleSidebar()"><svg xmlns="http://www.w3.org/2000/svg" width="1em"
+                height="1em" viewBox="0 0 24 24">
+                <path fill="currentColor"
+                    d="M4 18q-.425 0-.712-.288T3 17t.288-.712T4 16h16q.425 0 .713.288T21 17t-.288.713T20 18zm0-5q-.425 0-.712-.288T3 12t.288-.712T4 11h16q.425 0 .713.288T21 12t-.288.713T20 13zm0-5q-.425 0-.712-.288T3 7t.288-.712T4 6h16q.425 0 .713.288T21 7t-.288.713T20 8z" />
+            </svg></button>
+        <div class="mobile-navbar-title" id="mobile-navbar-title"><span id="mobile-navbar-icon"><svg class="icon-home"
+                    xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+                    <path fill="currentColor"
+                        d="M6 19h3v-5q0-.425.288-.712T10 13h4q.425 0 .713.288T15 14v5h3v-9l-6-4.5L6 10zm-2 0v-9q0-.475.213-.9t.587-.7l6-4.5q.525-.4 1.2-.4t1.2.4l6 4.5q.375.275.588.7T20 10v9q0 .825-.588 1.413T18 21h-4q-.425 0-.712-.288T13 20v-5h-2v5q0 .425-.288.713T10 21H6q-.825 0-1.412-.587T4 19m8-6.75" />
+                </svg></span> <span id="mobile-navbar-text" data-t="dashboard">Dashboard</span></div>
     </div>
-  </div>
 
-  <div class="container" id="timer-content" style="display: none">
-    <h2><i class="fas fa-clock icon"></i>Timer</h2>
-    <p>Timer setzten</p>
-    <div>
-      <p>Minuten: <span id="timervalue">30</span></p>
-      <input type="range" min="5" max="60" value="30" class="sliderrange" id="timerslider"
-        oninput="timervalue.innerText = this.value; timervalue1.innerText = this.value" />
+    <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>
+                    <img src="/logo.svg" alt="Logo" class="sidebar-logo">
+                    <span data-t="appTitle">Gartensprenger</span>
+                </h1>
+            </div>
+            <nav>
+                <a href="#" data-section="dashboard" onclick="showSection('dashboard');return false" class="active">
+                    <span class="icon"><svg class="icon-home" xmlns="http://www.w3.org/2000/svg" width="1em"
+                            height="1em" viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M6 19h3v-5q0-.425.288-.712T10 13h4q.425 0 .713.288T15 14v5h3v-9l-6-4.5L6 10zm-2 0v-9q0-.475.213-.9t.587-.7l6-4.5q.525-.4 1.2-.4t1.2.4l6 4.5q.375.275.588.7T20 10v9q0 .825-.588 1.413T18 21h-4q-.425 0-.712-.288T13 20v-5h-2v5q0 .425-.288.713T10 21H6q-.825 0-1.412-.587T4 19m8-6.75" />
+                        </svg></span><span data-t="dashboard">Dashboard</span></a>
+                <a href="#" data-section="timer" onclick="showSection('timer');return false">
+                    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"
+                            viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M9 3V1h6v2zm2 11h2V8h-2zm-2.488 7.288q-1.637-.713-2.862-1.938t-1.937-2.863T3 13t.713-3.488T5.65 6.65t2.863-1.937T12 4q1.55 0 2.975.5t2.675 1.45l1.4-1.4l1.4 1.4l-1.4 1.4Q20 8.6 20.5 10.025T21 13q0 1.85-.713 3.488T18.35 19.35t-2.863 1.938T12 22t-3.488-.712m8.438-3.338Q19 15.9 19 13t-2.05-4.95T12 6T7.05 8.05T5 13t2.05 4.95T12 20t4.95-2.05M12 13" />
+                        </svg></span><span data-t="timer">Timer</span></a>
+                <a href="#" data-section="schedule" onclick="showSection('schedule');return false">
+                    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"
+                            viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M12 12h5v5h-5zm7-9h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 2v2H5V5zM5 19V9h14v10z" />
+                        </svg></span><span data-t="schedule">Zeitplan</span></a>
+                <a href="#" data-section="settings" onclick="showSection('settings');return false">
+                    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"
+                            viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M10.825 22q-.675 0-1.162-.45t-.588-1.1L8.85 18.8q-.325-.125-.612-.3t-.563-.375l-1.55.65q-.625.275-1.25.05t-.975-.8l-1.175-2.05q-.35-.575-.2-1.225t.675-1.075l1.325-1Q4.5 12.5 4.5 12.337v-.675q0-.162.025-.337l-1.325-1Q2.675 9.9 2.525 9.25t.2-1.225L3.9 5.975q.35-.575.975-.8t1.25.05l1.55.65q.275-.2.575-.375t.6-.3l.225-1.65q.1-.65.588-1.1T10.825 2h2.35q.675 0 1.163.45t.587 1.1l.225 1.65q.325.125.613.3t.562.375l1.55-.65q.625-.275 1.25-.05t.975.8l1.175 2.05q.35.575.2 1.225t-.675 1.075l-1.325 1q.025.175.025.338v.674q0 .163-.05.338l1.325 1q.525.425.675 1.075t-.2 1.225l-1.2 2.05q-.35.575-.975.8t-1.25-.05l-1.5-.65q-.275.2-.575.375t-.6.3l-.225 1.65q-.1.65-.587 1.1t-1.163.45zM11 20h1.975l.35-2.65q.775-.2 1.438-.587t1.212-.938l2.475 1.025l.975-1.7l-2.15-1.625q.125-.35.175-.737T17.5 12t-.05-.787t-.175-.738l2.15-1.625l-.975-1.7l-2.475 1.05q-.55-.575-1.212-.962t-1.438-.588L13 4h-1.975l-.35 2.65q-.775.2-1.437.588t-1.213.937L5.55 7.15l-.975 1.7l2.15 1.6q-.125.375-.175.75t-.05.8q0 .4.05.775t.175.75l-2.15 1.625l.975 1.7l2.475-1.05q.55.575 1.213.963t1.437.587zm1.05-4.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.487 1.025T8.55 12t1.013 2.475T12.05 15.5M12 12" />
+                        </svg></span><span data-t="settings">Einstellungen</span></a>
+                <a href="#" data-section="log" onclick="showSection('log');return false">
+                    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"
+                            viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M12 21q-3.15 0-5.575-1.912T3.275 14.2q-.1-.375.15-.687t.675-.363q.4-.05.725.15t.45.6q.6 2.25 2.475 3.675T12 19q2.925 0 4.963-2.037T19 12t-2.037-4.962T12 5q-1.725 0-3.225.8T6.25 8H8q.425 0 .713.288T9 9t-.288.713T8 10H4q-.425 0-.712-.288T3 9V5q0-.425.288-.712T4 4t.713.288T5 5v1.35q1.275-1.6 3.113-2.475T12 3q1.875 0 3.513.713t2.85 1.924t1.925 2.85T21 12t-.712 3.513t-1.925 2.85t-2.85 1.925T12 21m1-9.4l2.5 2.5q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-2.8-2.8q-.15-.15-.225-.337T11 11.975V8q0-.425.288-.712T12 7t.713.288T13 8z" />
+                        </svg></span><span data-t="log">Verlauf</span></a>
+                <a href="#" data-section="system" onclick="showSection('system');return false">
+                    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"
+                            viewBox="0 0 24 24">
+                            <path fill="currentColor"
+                                d="M12.713 16.713Q13 16.425 13 16v-4q0-.425-.288-.712T12 11t-.712.288T11 12v4q0 .425.288.713T12 17t.713-.288m0-8Q13 8.425 13 8t-.288-.712T12 7t-.712.288T11 8t.288.713T12 9t.713-.288M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m0-2q3.35 0 5.675-2.325T20 12t-2.325-5.675T12 4T6.325 6.325T4 12t2.325 5.675T12 20m0-8" />
+                        </svg></span><span data-t="system">System</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="sidebar-controls">
+                    <div class="lang-dropdown" id="lang-dropdown">
+                        <button class="lang-dropdown-trigger" id="lang-dropdown-trigger"
+                            onclick="toggleLangDropdown(event)">
+                            <span class="selected-val"></span>
+                            <span class="arrow-icon">▼</span>
+                        </button>
+                        <div class="lang-dropdown-options">
+                            <div class="lang-dropdown-option" data-value="de" onclick="setLanguage('de', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#ffcd05" d="M0 27a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-4H0z" />
+                                    <path fill="#ed1f24" d="M0 14h36v9H0z" />
+                                    <path fill="#141414" d="M32 5H4a4 4 0 0 0-4 4v5h36V9a4 4 0 0 0-4-4" />
+                                </svg>
+                                <span>Deutsch</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="en" onclick="setLanguage('en', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#00247d"
+                                        d="M0 9.059V13h5.628zM4.664 31H13v-5.837zM23 25.164V31h8.335zM0 23v3.941L5.63 23zM31.337 5H23v5.837zM36 26.942V23h-5.631zM36 13V9.059L30.371 13zM13 5H4.664L13 10.837z" />
+                                    <path fill="#cf1b2b"
+                                        d="m25.14 23l9.712 6.801a4 4 0 0 0 .99-1.749L28.627 23zM13 23h-2.141l-9.711 6.8c.521.53 1.189.909 1.938 1.085L13 23.943zm10-10h2.141l9.711-6.8a4 4 0 0 0-1.937-1.085L23 12.057zm-12.141 0L1.148 6.2a4 4 0 0 0-.991 1.749L7.372 13z" />
+                                    <path fill="#eee"
+                                        d="M36 21H21v10h2v-5.836L31.335 31H32a4 4 0 0 0 2.852-1.199L25.14 23h3.487l7.215 5.052c.093-.337.158-.686.158-1.052v-.058L30.369 23H36zM0 21v2h5.63L0 26.941V27c0 1.091.439 2.078 1.148 2.8l9.711-6.8H13v.943l-9.914 6.941c.294.07.598.116.914.116h.664L13 25.163V31h2V21zM36 9a3.98 3.98 0 0 0-1.148-2.8L25.141 13H23v-.943l9.915-6.942A4 4 0 0 0 32 5h-.663L23 10.837V5h-2v10h15v-2h-5.629L36 9.059zM13 5v5.837L4.664 5H4a4 4 0 0 0-2.852 1.2l9.711 6.8H7.372L.157 7.949A4 4 0 0 0 0 9v.059L5.628 13H0v2h15V5z" />
+                                    <path fill="#cf1b2b" d="M21 15V5h-6v10H0v6h15v10h6V21h15v-6z" />
+                                </svg>
+                                <span>English</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="fr" onclick="setLanguage('fr', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#ed2939" d="M36 27a4 4 0 0 1-4 4h-8V5h8a4 4 0 0 1 4 4z" />
+                                    <path fill="#002495" d="M4 5a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h8V5z" />
+                                    <path fill="#eee" d="M12 5h12v26H12z" />
+                                </svg>
+                                <span>Français</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="es" onclick="setLanguage('es', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#c60b1e" d="M32 5H4a4 4 0 0 0-4 4v3h36V9a4 4 0 0 0-4-4" />
+                                    <path fill="#ffc400" d="M0 12h36v12H0z" />
+                                    <path fill="#c60b1e" d="M0 24v3a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-3H0z" />
+                                    <path fill="#c60b1e" d="M9 16.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5v3c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5z" />
+                                </svg>
+                                <span>Español</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="it" onclick="setLanguage('it', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#009246" d="M4 5a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h8V5z" />
+                                    <path fill="#f1f2f1" d="M12 5h12v26H12z" />
+                                    <path fill="#ce2b37" d="M36 27a4 4 0 0 1-4 4h-8V5h8a4 4 0 0 1 4 4z" />
+                                </svg>
+                                <span>Italiano</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="nl" onclick="setLanguage('nl', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#21468b" d="M0 27a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-5H0z" />
+                                    <path fill="#ae1c28" d="M32 5H4a4 4 0 0 0-4 4v5h36V9a4 4 0 0 0-4-4" />
+                                    <path fill="#eee" d="M0 14h36v8H0z" />
+                                </svg>
+                                <span>Nederlands</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="da" onclick="setLanguage('da', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#c8102e" d="M32 5H4a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V9a4 4 0 0 0-4-4" />
+                                    <path fill="#eee" d="M10 5h4v26h-4zM0 16h36v4H0z" />
+                                </svg>
+                                <span>Dansk</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="pl" onclick="setLanguage('pl', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#dc143c" d="M0 27a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V18H0z" />
+                                    <path fill="#eee" d="M32 5H4a4 4 0 0 0-4 4v9h36V9a4 4 0 0 0-4-4z" />
+                                </svg>
+                                <span>Polski</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="pt" onclick="setLanguage('pt', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#006600" d="M4 5a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h10V5H4z" />
+                                    <path fill="#ff0000" d="M32 5H14v26h18a4 4 0 0 0 4-4V9a4 4 0 0 0-4-4z" />
+                                    <circle fill="#ffcc00" cx="14" cy="18" r="4.5" />
+                                    <circle fill="#ff0000" cx="14" cy="18" r="3" />
+                                    <rect fill="#ffffff" x="12.5" y="16.5" width="3" height="3" rx="0.5" />
+                                </svg>
+                                <span>Português</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="sv" onclick="setLanguage('sv', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#005293" d="M32 5H4a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V9a4 4 0 0 0-4-4" />
+                                    <path fill="#fecb00" d="M10 5h4v26h-4zM0 16h36v4H0z" />
+                                </svg>
+                                <span>Svenska</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="no" onclick="setLanguage('no', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#ba0c2f" d="M32 5H4a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V9a4 4 0 0 0-4-4" />
+                                    <path fill="#ffffff" d="M9 5h6v26H9zM0 15h36v6H0z" />
+                                    <path fill="#00205b" d="M11 5h2v26h-2zM0 17h36v2H0z" />
+                                </svg>
+                                <span>Norsk</span>
+                            </div>
+                            <div class="lang-dropdown-option" data-value="cs" onclick="setLanguage('cs', true)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+                                    <path fill="#d7141a" d="M0 27a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V18H0z" />
+                                    <path fill="#ffffff" d="M32 5H4a4 4 0 0 0-4 4v9h36V9a4 4 0 0 0-4-4z" />
+                                    <path fill="#11457e" d="M4 5a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4l14-13z" />
+                                </svg>
+                                <span>Čeština</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="theme-btn" id="theme-btn" onclick="cycleTheme()" title="Theme wechseln"></button>
+                </div>
+                <div class="nav-emergency">
+                    <button class="btn-emergency" onclick="emergencyStop()" data-t="emergency">NOT-AUS</button>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 16px;">
+                    <span class="version" style="font-size: 0.8rem; color: var(--text-muted);">v2.4.0</span>
+                    <div class="clock" id="clock" style="padding: 8px 0; text-align: right; line-height: 1.2;">--:--:--
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content">
+            <div id="section-dashboard" class="section active"></div>
+            <div id="section-timer" class="section"></div>
+            <div id="section-schedule" class="section"></div>
+            <div id="section-settings" class="section"></div>
+            <div id="section-log" class="section"></div>
+            <div id="section-system" class="section"></div>
+            <div id="section-serial" class="section"></div>
+        </main>
     </div>
-    <p>Starzeit des Timers</p>
-    <div class="switch-timer-container">
-      <label class="switch">
-        <input type="checkbox" id="timer-on-time-switch">
-        <span class="slider round"></span>
-      </label>
-      <input type="time" id="timer-on-time" />
+
+    <!-- Custom Modal (Alert/Confirm) -->
+    <div id="custom-modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h3 id="custom-modal-title"></h3>
+            <p id="custom-modal-message"></p>
+            <div class="modal-actions">
+                <button id="custom-modal-btn-cancel" class="btn btn-secondary" style="display: none;"></button>
+                <button id="custom-modal-btn-ok" class="btn btn-primary"></button>
+            </div>
+        </div>
     </div>
-    <div class="">
-      <label class="switch">
-        <input type="checkbox" id="select-all-timers" onchange="toggleTimerOptions()">
-        <span class="slider round"></span>
-        <p>&nbsp;&nbsp;Beide Kreise sprengen mit je <span id="timervalue1">30</span> Minuten</p>
-      </label>
-    </div>
-    <br />
-    <input type="button" id="timer1-button" onclick="sendTimer(1)" value="Start Timer Nord"
-      style="display: inline-block" />
-    <input type="button" id="timer2-button" onclick="sendTimer(2)" value="Start Timer Süd"
-      style="display: inline-block" />
-    <input type="button" id="timer-all-button" onclick="sendTimer(3)" value="Start Timer" style="display: none" />
-    <input type="button" id="stop-timer" onclick="stopTimer()" value="Timer stoppen" />
-  </div>
 
-  <div class="container" id="timeclock-content" style="display: none">
-    <h2><i class="fas fa-calendar-alt icon"></i>Zeitschaltuhr</h2>
-    <p>
-      Wählen die Zeiten aus, zu denen die Kreisläufe ein- und ausgeschaltet
-      werden sollen:
-    </p>
-    <table>
-      <tr>
-        <th>Wochentag</th>
-        <th>Aus/Ein</th>
-        <th>Einschalt-Zeit</th>
-        <th>Timer Nord</th>
-        <th>Timer Süd</th>
-      </tr>
-      <tr>
-        <td>Montag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="monday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="monday-on-time" /></td>
-        <td>
-          <input type="number" id="monday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="monday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Dienstag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="tuesday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="tuesday-on-time" /></td>
-        <td>
-          <input type="number" id="tuesday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="tuesday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Mittwoch</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="wednesday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="wednesday-on-time" /></td>
-        <td>
-          <input type="number" id="wednesday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="wednesday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Donnerstag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="thursday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="thursday-on-time" /></td>
-        <td>
-          <input type="number" id="thursday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="thursday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Freitag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="friday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="friday-on-time" /></td>
-        <td>
-          <input type="number" id="friday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="friday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Samstag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="saturday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="saturday-on-time" /></td>
-        <td>
-          <input type="number" id="saturday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="saturday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-      <tr>
-        <td>Sonntag</td>
-        <td>
-          <label class="switch"><input type="checkbox" id="sunday-on-time-switch" /><span
-              class="slider round"></span></label>
-        </td>
-        <td><input type="time" id="sunday-on-time" /></td>
-        <td>
-          <input type="number" id="sunday-timer1" value="30" min="0" max="120" />
-          min
-        </td>
-        <td>
-          <input type="number" id="sunday-timer2" value="30" min="0" max="120" />
-          min
-        </td>
-      </tr>
-    </table>
-    <br />
-    <input type="submit" value="Speichern" onclick="saveTimeclockSettings()" />
-    <input type="reset" value="Reset" onclick="resetTimeclockSettings()" />
-  </div>
+    <!-- Toasts -->
+    <div id="toasts"></div>
 
-  <div class="container" id="settings-content" style="display: none">
-    <h2><i class="fas fa-cogs icon"></i>Einstellungen</h2>
-    <h4>Config Datei Einstellungen</h4>
-    <form id="upload-form">
-      <label for="configfile">Config Datei auswählen:</label>
-      <br />
-      <input type="file" id="configfile" name="configfile" accept=".json" required />
-      <br />
-      <button type="button" onclick="uploadConfig()">Upload</button>
-      <input type="button" onclick="window.location.href='/download'; sendDownloadAlert();"
-      value="Download config.json" />
-    </form>
-    <hr />
-    <h4>Netzwerk Einstellungen</h4>
-    <form id="zeitserver-form" onsubmit="saveSettings(event, 'zeitserver-form')">
-      <label for="zeitserver">Zeitserver URL:</label>
-      <br />
-      <input type="text" id="zeitserver" name="zeitserver" class="setting" placeholder="ptbtime1.ptb.de" value="" /><br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <br />
-    <form id="wifi-form" onsubmit="saveSettings(event, 'wifi-form')">
-      <label for="wifi-ssid">SSID:</label>
-      <br />
-      <input type="text" id="wifi-ssid" name="wifi_ssid" class="setting" placeholder="WiFi" value="" /><br />
-      <label for="wifi-pw">Password:</label>
-      <br />
-      <input type="text" id="wifi-pw" name="wifi_pw" class="setting" placeholder="WiFi" value="****" /><br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <br />
-    <form id="hostname-form" onsubmit="saveSettings(event, 'hostname-form')">
-      <label for="hostname">Hostname:</label>
-      <br />
-      <input type="text" id="hostname" name="hostname" class="setting" placeholder="Sprengsystem" value="" /><br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <hr />
-    <h4>Wetter-API Einstellungen</h4>
-    <form id="weather-form" onchange="saveweatherSettings(event, 'weather-form')">
-      <label for="weather-channel">Wetter API für Niederschlagsmenge der letzten Stunden:</label>
-      <select name="weather_channel" id="weather-channel" onchange="toggleWeatherForm()">
-        <option value="openweather" name="openweather">OpenWeather</option>
-        <option value="meteomatics" name="meteomatics">Meteomatics</option>
-      </select>
-    </form>
-    <form id="openweather-form" style="display: block" onsubmit="saveSettings(event, 'openweather-form')">
-      <label for="weather-op-api-key-ow">OpenWeather API-Key:</label>
-      <br />
-      <input type="text" id="weather-op-api-key-ow" name="api_key" class="setting" placeholder="apikey" value="" /><br />
-      <label for="longitude-ow">Longitude:</label>
-      <br />
-      <input type="number" id="longitude-ow" name="longitude" class="setting" placeholder="9,123" value=""
-        step="0.00001" /><br />
-      <label for="latitude-ow">Latitude:</label>
-      <br />
-      <input type="number" id="latitude-ow" name="latitude" class="setting" placeholder="52,123" value=""
-        step="0.00001" /><br />
-      <label for="rain_duration_past_ow">Berücksichtige Niederschlag der letzten:</label>
-      <br />
-      <input type="number" id="rain_duration_past_ow" name="rain_duration_past" class="setting" placeholder="24" min="1" max="24"
-        value="" /> Stunden<br />
-      <label for="rain_duration_forecast_ow">Berücksichtige Niederschlag der kommenden:</label>
-      <br />
-      <input type="number" id="rain_duration_forecast_ow" name="rain_duration_forecast" class="setting" placeholder="24" min="1"
-        max="24" value="" /> Stunden<br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <form id="meteomatics-form" style="display: none" onsubmit="saveSettings(event, 'meteomatics-form')">
-      <label for="weather-op-api-key-meteo">OpenWeather API-Key:</label>
-      <br />
-      <input type="text" id="weather-op-api-key-meteo" name="api_key" class="setting" placeholder="apikey" value="" /><br />
-      <label for="weather-meteo-user">Meteomatics-Benutzername:</label>
-      <br />
-      <input type="text" id="weather-meteo-user" name="meteo_user" class="setting" placeholder="username" value="" /><br />
-      <label for="weather-meteo-pw">Meteomatics-Passwort:</label>
-      <br />
-      <input type="text" id="weather-meteo-pw" name="meteo_pw" class="setting" placeholder="password" value="" /><br />
-      <label for="longitude-meteo">Longitude:</label>
-      <br />
-      <input type="number" id="longitude-meteo" name="longitude" class="setting" placeholder="9,123" value="" step="0.00001" /><br />
-      <label for="latitude-meteo">Latitude:</label>
-      <br />
-      <input type="number" id="latitude-meteo" name="latitude" class="setting" placeholder="52,123" value="" step="0.00001" /><br />
-      <label for="rain_duration_past_meteo">Berücksichtige Niederschlag der letzten:</label>
-      <br />
-      <input type="number" id="rain_duration_past_meteo" name="rain_duration_past" class="setting" placeholder="24" min="1" max="24"
-        value="" /> Stunden<br />
-      <label for="rain_duration_forecast_meteo">Berücksichtige Niederschlag der kommenden:</label>
-      <br />
-      <input type="number" id="rain_duration_forecast_meteo" name="rain_duration_forecast" class="setting" placeholder="24" min="1"
-        max="24" value="" /> Stunden<br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <hr />
-    <form id="precipitation-form" onsubmit="saveSettings(event, 'precipitation-form')">
-      <label for="precipitation-level">Grenze für vergangene Niederschlagsmenge bei automatischer Sprengung:</label>
-      <br />
-      <input type="number" id="precipitation-level" name="precipitation_level" class="setting" min="1" max="1000" placeholder="20" />
-      mm<br />
-      <label for="precipitation-level-forecast">Grenze für vorraussichtlicher Niederschlagsmenge bei automatischer
-        Sprengung:</label>
-      <br />
-      <input type="number" id="precipitation-level-forecast" name="precipitation_level_forecast" class="setting" min="1" max="1000"
-        placeholder="20" /> mm<br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <hr />
-    <h4>Action Kreislauf/Button/Funktionen aktivieren</h4>
-    <form id="action-form">
-      <label class="switch">
-        <span class="switch-label">Action aktiv:</span>
-        <input type="checkbox" id="action_active" onchange="toggleSetActionEnable()">
-        <span class="slider round"></span>
-      </label>
-    </form>
-    <hr />
-    <h4>Light/Dark Mode</h4>
-    <label class="switch">
-      <span>☀️</span>
-      <input type="checkbox" id="design_mode" onchange="toggleSetDarkMode()">
-      <span class="slider round"></span>
-      <span>🌙</span>
-    </label>
-    <br />
-    <hr />
-    <h4>Sicherheits Einstellungen</h4>
-    <form id="security-form" onsubmit="saveSettings(event, 'security-form')">
-      <label for="max-pump-time">Pumpe abschalten bei überschreiten der Betriebszeit von:</label>
-      <input type="number" id="max-pump-time" name="max_pump_time" class="setting" min="5" max="180" placeholder="120" /> min<br />
-      <label for="max-valve1-time">Ventil 1 (Nord) abschalten bei überschreiten der Betriebszeit von:</label>
-      <input type="number" id="max-valve1-time" name="max_valve1_time" class="setting" min="5" max="180" placeholder="75" /> min<br />
-      <label for="max-valve2-time">Ventil 2 (Süd) abschalten bei überschreiten der Betriebszeit von:</label>
-      <input type="number" id="max-valve2-time" name="max_valve2_time" class="setting" min="5" max="180" placeholder="75" /> min<br />
-      <label class="actionEnabled" for="max-action-time">Action abschalten bei überschreiten der Betriebszeit von:</label>
-      <input class="actionEnabled setting" type="number" id="max-action-time" name="max_action_time" min="5" max="180" placeholder="75" /><span class="actionEnabled"> min</span>
-      <br />
-      <input type="submit" value="Speichern" />
-      <input type="reset" value="Reset" />
-    </form>
-    <hr />
-    <input type="button" onclick="toggleRestart()" value="Neustart" />
-    <input type="button" onclick="toggleReset()" value="Reset" />
-    <input type="button" onclick="window.location.href='/update'" value="OTA-Update" />
-  </div>
-
-  <div class="container" id="about-content" style="display: none">
-    <h2><i class="fas fa-info-circle icon"></i>Über</h2>
-    <h4>ESP32-Info</h4>
-    <table id="info_table">
-      <tr>
-        <th>Type</th>
-        <th id="esp-info">Info</th>
-      </tr>
-      <tr>
-        <td>Sketch-Version</td>
-        <td id="version">V 1.x.x</td>
-      </tr>
-      <tr>
-        <td>IP-Adresse</td>
-        <td id="esp-ip">ip</td>
-      </tr>
-      <tr>
-        <td>MAC-Adresse</td>
-        <td id="esp-mac">mac</td>
-      </tr>
-      <tr>
-        <td>Subnetzmaske</td>
-        <td id="esp-subnet">subnet</td>
-      </tr>
-      <tr>
-        <td>SSID</td>
-        <td id="AP-ssid">ssid</td>
-      </tr>
-      <tr>
-        <td>Gateway</td>
-        <td id="esp-gateway">gateway</td>
-      </tr>
-      <tr>
-        <td>RRSI</td>
-        <td id="esp-rrsi">rrsi</td>
-      </tr>
-      <tr>
-        <td>Hostname</td>
-        <td id="esp-hostname">hostname</td>
-      </tr>
-      <tr>
-        <td>ESP-Kernversion</td>
-        <td id="esp-kernel">kernel</td>
-      </tr>
-      <tr>
-        <td>Chip-ID</td>
-        <td id="esp-chip-id">id</td>
-      </tr>
-      <tr>
-        <td>Flash-Chip-ID</td>
-        <td id="esp-flash-id">flash-id</td>
-      </tr>
-      <tr>
-        <td>Flash-Größe</td>
-        <td id="esp-flash">flash</td>
-      </tr>
-      <tr>
-        <td>Sketch-Größe</td>
-        <td id="esp-sketch-size">sketch</td>
-      </tr>
-      <tr>
-        <td>Freier Sketch-Speicher</td>
-        <td id="esp-free-sketch">free space</td>
-      </tr>
-      <tr>
-        <td>Freier Heap-Speicher</td>
-        <td id="esp-heap">free space</td>
-      </tr>
-      <tr>
-        <td>Gesamter Dateisystem-Speicher</td>
-        <td id="esp-FS">space</td>
-      </tr>
-      <tr>
-        <td>Freier Dateisystem-Speicher</td>
-        <td id="esp-free-FS">free space</td>
-      </tr>
-      <tr>
-        <td>CPU-Frequenz</td>
-        <td id="esp-freq">frequency</td>
-      </tr>
-      <tr>
-        <td>Laufzeit</td>
-        <td id="esp-runtime">runtime</td>
-      </tr>
-    </table>
-    <hr />
-    <p>Bewässerungssystem developed by <a href="https://github.com/CodeDevMLH/">CodeDevMLH</a> for ESP32 Platform</p>
-    <p>
-      "Bewässerungssystem" is intended to automate a garden irrigation system/lawn
-      sprinkler via ESP32 Hardware. The ESP will controll relais, dependend on
-      automatic mode based on schedule or manual interaction, to control water
-      valves for diffrent water cycles.
-    </p>
-  </div>
-
-  <div class="container" id="webserial-content" style="display: none">
-    <h2><i class="fas fa-terminal"></i> Web-Serial</h2>
-    <iframe src="/webserial" title="Serial Output" width="100%" height="96%"></iframe>
-  </div>
-
-  <div class="footer">
-    <p>&copy; 2024 Gartenbewässerung. Alle Rechte vorbehalten. <a href="https://github.com/CodeDevMLH/">@CodeDevMLH</a>
-    </p>
-  </div>
+    <script src="/script.js"></script>
 </body>
 
 </html>

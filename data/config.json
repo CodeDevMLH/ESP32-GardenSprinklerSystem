@@ -1,97 +1,462 @@
 {
+  "version": "2.4.0",
+  "language": "en",
   "network": {
-    "SSID": "WIFISSID",
-    "HOSTNAME": "Gartensprenger",
-    "NTP_SERVER": "ptbtime1.ptb.de"
+    "ssid": "",
+    "hostname": "GardenSprinkler",
+    "ntpServer": "pool.ntp.org,ptbtime1.ptb.de",
+    "timezone": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+    "apPassword": "Garden123!"
   },
+  "channelCount": 4,
+  "channels": [
+    {
+      "name": "Pump",
+      "type": 1,
+      "relayPin": 17,
+      "buttonPin": 34,
+      "ledPin": 23,
+      "enabled": true,
+      "maxRunTime": 240,
+      "pumpChannelIndex": -1
+    },
+    {
+      "name": "Zone 1",
+      "type": 0,
+      "relayPin": 19,
+      "buttonPin": 36,
+      "ledPin": 27,
+      "enabled": true,
+      "maxRunTime": 180,
+      "pumpChannelIndex": 0
+    },
+    {
+      "name": "Zone 2",
+      "type": 0,
+      "relayPin": 16,
+      "buttonPin": 35,
+      "ledPin": 13,
+      "enabled": true,
+      "maxRunTime": 180,
+      "pumpChannelIndex": 0
+    },
+    {
+      "name": "Zone 3",
+      "type": 0,
+      "relayPin": 18,
+      "buttonPin": 39,
+      "ledPin": 32,
+      "enabled": true,
+      "maxRunTime": 180,
+      "pumpChannelIndex": 0
+    }
+  ],
+  "sensorCount": 2,
+  "sensors": [
+    {
+      "type": 3,
+      "dataPin": -1,
+      "powerPin": -1,
+      "i2cAddress": 68,
+      "enabled": true,
+      "name": "Temperature/Humidity",
+      "heaterAutoEnabled": false,
+      "heaterMode": 0,
+      "heaterTime": 400,
+      "heaterDuration": 10,
+      "heaterThreshold": 95,
+      "heaterCooldown": 120
+    },
+    {
+      "type": 6,
+      "dataPin": 33,
+      "powerPin": -1,
+      "i2cAddress": -1,
+      "enabled": true,
+      "name": "Soil Moisture",
+      "soilMin": 4096,
+      "soilMax": 0
+    }
+  ],
   "weather": {
-    "weather_channel": "openweather",
-    "API_KEY": "api_key",
-    "METEO_USERNAME": "username",
-    "METEO_PASSWORD": "password",
-    "LATITUDE": 52.3759,
-    "LONGITUDE": 9.7320,
-    "DURATION_PAST": 24,
-    "DURATION_FORECAST": 24
+    "enabled": false,
+    "showForecast": false,
+    "weatherChannel": "open-meteo",
+    "weatherModel": "best_match",
+    "apiKey": "",
+    "latitude": 52.51859,
+    "longitude": 13.37334,
+    "durationPast": 24,
+    "durationForecast": 24
+  },
+  "automation": {
+    "automaticMode": false,
+    "precipitationMode": false,
+    "precipitationModeForecast": false,
+    "precipitationProbabilityModeForecast": false,
+    "precipitationAmount": 20,
+    "precipitationAmountForecast": 20,
+    "precipitationProbabilityForecast": 50,
+    "mentionSunset": false,
+    "soilMoistureMode": false,
+    "soilMoistureThreshold": 60,
+    "frostProtection": false,
+    "frostTemperature": 3,
+    "waterRestrictionEnabled": false,
+    "waterRestrictionStartTime": 1100,
+    "waterRestrictionEndTime": 1700,
+    "waterRestrictionTempThreshold": 27.0,
+    "waterRestrictionAbortActive": true,
+    "waterRestrictionTempSource": -1,
+    "waterRestrictionWarnManual": true,
+    "frostValveProtection": false,
+    "rainSensorPin": -1,
+    "rainSensorActiveHigh": true,
+    "useRainSensor": false,
+    "rainSensorIndex": -1,
+    "rainSensorThreshold": 10,
+    "soilSensorIndex": -1,
+    "channelDelay": 0,
+    "seasonalAdjust": 100,
+    "pumpLeadTime": 0,
+    "pumpLagTime": 0,
+    "stopValvesOnPumpStop": true,
+    "startPumpOnValveStart": true,
+    "synchronousWatering": false
   },
   "timer": {
-    "DURATION": 30,
-    "TIME": -1,
-    "ALL": false,
-    "EN": false
+    "duration": 30,
+    "time": -1,
+    "timeEnabled": false,
+    "allChannels": false,
+    "selectedChannels": [
+      1,
+      2,
+      3,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ]
   },
-  "ACTION_ENABLED": false,
-  "AUTOMATIC_MODE": false,
-  "PRECIPITATION_MODE": false,
-  "PRECIPITATION_MODE_FORECAST": false,
-  "PRECIPITATION_AMOUNT": 20.0,
-  "PRECIPITATION_AMOUNT_FORECAST": 20.0,
-  "MENTION_SUNSET": false,
-  "MAX_PUMP_TIME": 180,
-  "MAX_VALVE1_TIME": 180,
-  "MAX_VALVE2_TIME": 180,
-  "MAX_ACTION_TIME": 180,
-  "MON": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
+  "schedules": [
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "enabled": false,
+      "onTime": -1,
+      "activeDays": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "durations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
     }
-  },
-  "TUE": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
-  "WED": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
-  "THU": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
-  "FRI": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
-  "SAT": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
-  "SUN": {
-    "ON": false,
-    "TIME": {
-      "ON_TIME": -1,
-      "TIMER_1": 30,
-      "TIMER_2": 30
-    }
-  },
+  ],
   "mqtt": {
-    "SERVER": "mqtt.example.com",
-    "PORT": "1883",
-    "USER": "username",
-    "PASSWORD": "password",
-    "TOPIC": "device/status"
+    "enabled": false,
+    "server": "",
+    "port": 1883,
+    "user": "",
+    "password": "",
+    "topicPrefix": "garden/sprinkler",
+    "homeAssistantDiscovery": true
+  },
+  "sys": {
+    "autoRebootEnabled": false,
+    "autoRebootTime": 300,
+    "maxLogEntries": 45,
+    "buttonLock": false,
+    "statusLedEnabled": true,
+    "statusLedPin": 2,
+    "offlineMode": false
+  },
+  "flow": {
+    "enabled": false,
+    "pin": -1,
+    "pulsesPerLiter": 450.0,
+    "leakDetection": false,
+    "dryRunProtection": false,
+    "leakFlowWithoutDemandTimeout": 30,
+    "leakNoFlowTimeout": 60,
+    "minFlowThreshold": 0.2
   }
 }

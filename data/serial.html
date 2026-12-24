@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSerial - Gartensprenger</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            margin: 0;
+            padding: 16px 16px 0 16px;
+            box-sizing: border-box;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        body.embedded {
+            padding: 16px;
+            background: transparent !important;
+        }
+
+        body.embedded .console-container {
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .console-container.card {
+            padding: 16px !important;
+        }
+
+        .console-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .console-log {
+            flex: 1;
+            background: #050a0f;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            overflow-y: auto;
+            font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #a9b7c6;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .page-header h2 {
+            display: block !important;
+        }
+
+        .btn-sm {
+            min-height: 32px !important;
+            box-sizing: border-box !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 6px 12px !important;
+            font-size: 0.8rem !important;
+            white-space: normal !important;
+            text-align: center !important;
+            line-height: 1.2 !important;
+        }
+
+        .buttons-wrapper {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+
+            body.embedded {
+                padding: 8px;
+            }
+
+            .console-container.card {
+                padding: 8px !important;
+            }
+
+            .page-header {
+                margin-bottom: 8px !important;
+                padding-bottom: 8px !important;
+                gap: 8px !important;
+            }
+
+            .console-log {
+                padding: 8px !important;
+            }
+
+            .buttons-wrapper {
+                width: 100%;
+                gap: 6px !important;
+            }
+
+            .buttons-wrapper .btn-sm {
+                flex: 1 1 40% !important;
+                padding: 6px 8px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="console-container card">
+        <div class="page-header"
+            style="margin-top: 0; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="/logo.svg" alt="Logo" style="width: 32px; height: 32px; object-fit: contain;"
+                    id="header-logo">
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 2px 0;">
+                    <h2 style="font-size: 1.1rem; font-weight: 600; margin: 0; line-height: 1.4; padding: 2px 0 0 6px;"
+                        id="title-text">WebSerial Console</h2>
+                    <div class="subtitle" id="serial-status"
+                        style="display:flex; align-items:center; gap:6px; font-size: 0.8rem; color: var(--text-secondary); padding: 0 0 0 6px;">
+                        <span
+                            style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--text-muted);"></span>
+                        <span id="serial-status-text">Disconnected</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:16px; align-items:center; flex-wrap: wrap;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:0.85rem; color:var(--text-secondary);" id="label-ts">Timestamps</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="serial-opt-ts" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:0.85rem; color:var(--text-secondary);" id="label-scroll">Autoscroll</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="serial-opt-scroll" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="buttons-wrapper">
+                    <a href="/serial" target="_blank" class="btn btn-secondary btn-sm" id="btn-newtab"
+                        style="text-decoration:none;">Open in new tab</a>
+                    <button class="btn btn-secondary btn-sm" id="btn-export" onclick="exportSerialLog()">Export</button>
+                    <button class="btn btn-secondary btn-sm" id="btn-clear" onclick="clearSerialLog()">Clear</button>
+                    <a href="/" class="btn btn-primary btn-sm" id="btn-back" onclick="goBack(event)">Back</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="console-log" id="serial-log-container"></div>
+    </div>
+
+    <script>
+        // Apply theme from localStorage
+        const theme = localStorage.getItem('theme') || 'system';
+        let effTheme = theme;
+        if (theme === 'system') {
+            effTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', effTheme);
+
+        // MARK: Language localization
+        const T = {
+            "en": {
+                "title": "WebSerial Console",
+                "timestamps": "Timestamps",
+                "autoscroll": "Autoscroll",
+                "export": "Export",
+                "clear": "Clear",
+                "back": "Back",
+                "connecting": "Connecting...",
+                "connected": "Connected",
+                "disconnected": "Disconnected",
+                "newtab": "Open in new tab"
+            },
+            "de": {
+                "title": "WebSerial Konsole",
+                "timestamps": "Zeitstempel",
+                "autoscroll": "Autoscroll",
+                "export": "Exportieren",
+                "clear": "Löschen",
+                "back": "Zurück",
+                "connecting": "Verbinde...",
+                "connected": "Verbunden",
+                "disconnected": "Getrennt",
+                "newtab": "In neuem Tab öffnen"
+            },
+            "fr": {
+                "title": "Console WebSerial",
+                "timestamps": "Horodatage",
+                "autoscroll": "Défilement auto",
+                "export": "Exporter",
+                "clear": "Effacer",
+                "back": "Retour",
+                "connecting": "Connexion...",
+                "connected": "Connecté",
+                "disconnected": "Déconnecté",
+                "newtab": "Ouvrir dans un nouvel onglet"
+            },
+            "es": {
+                "title": "Consola WebSerial",
+                "timestamps": "Marcas de tiempo",
+                "autoscroll": "Desplazamiento auto",
+                "export": "Exportar",
+                "clear": "Limpiar",
+                "back": "Volver",
+                "connecting": "Conectando...",
+                "connected": "Conectado",
+                "disconnected": "Desconectado",
+                "newtab": "Abrir en nueva pestaña"
+            },
+            "it": {
+                "title": "Console WebSerial",
+                "timestamps": "Timestamp",
+                "autoscroll": "Scorrimento auto",
+                "export": "Esporta",
+                "clear": "Cancella",
+                "back": "Indietro",
+                "connecting": "Connessione...",
+                "connected": "Connesso",
+                "disconnected": "Disconnesso",
+                "newtab": "Apri in una nuova scheda"
+            },
+            "nl": {
+                "title": "WebSerial Console",
+                "timestamps": "Tijdstempels",
+                "autoscroll": "Automatisch scrollen",
+                "export": "Exporteren",
+                "clear": "Wissen",
+                "back": "Terug",
+                "connecting": "Verbinden...",
+                "connected": "Verbonden",
+                "disconnected": "Verbinding verbroken",
+                "newtab": "Openen in nieuw tabblad"
+            },
+            "da": {
+                "title": "WebSerial Konsol",
+                "timestamps": "Tidsstempler",
+                "autoscroll": "Autorul",
+                "export": "Eksportér",
+                "clear": "Ryd",
+                "back": "Tilbage",
+                "connecting": "Forbinder...",
+                "connected": "Forbundet",
+                "disconnected": "Afbrudt",
+                "newtab": "Åbn i ny fane"
+            },
+            "pl": {
+                "title": "Konsola WebSerial",
+                "timestamps": "Znaczniki czasu",
+                "autoscroll": "Autoprzewijanie",
+                "export": "Eksportuj",
+                "clear": "Wyczyść",
+                "back": "Wstecz",
+                "connecting": "Łączenie...",
+                "connected": "Połączono",
+                "disconnected": "Rozłączono",
+                "newtab": "Otwórz w nowej karcie"
+            },
+            "pt": {
+                "title": "Consola WebSerial",
+                "timestamps": "Carimbos de data/hora",
+                "autoscroll": "Rolagem automática",
+                "export": "Exportar",
+                "clear": "Limpar",
+                "back": "Voltar",
+                "connecting": "A ligar...",
+                "connected": "Ligado",
+                "disconnected": "Desligado",
+                "newtab": "Abrir em novo separador"
+            },
+            "sv": {
+                "title": "WebSerial Konsol",
+                "timestamps": "Tidsstämplar",
+                "autoscroll": "Autorullning",
+                "export": "Exportera",
+                "clear": "Rensa",
+                "back": "Tillbaka",
+                "connecting": "Ansluter...",
+                "connected": "Ansluten",
+                "disconnected": "Frånkopplad",
+                "newtab": "Öppna i ny flik"
+            },
+            "no": {
+                "title": "WebSerial Konsoll",
+                "timestamps": "Tidsstempler",
+                "autoscroll": "Autorulling",
+                "export": "Eksporter",
+                "clear": "Tøm",
+                "back": "Tilbake",
+                "connecting": "Kobler til...",
+                "connected": "Tilkoblet",
+                "disconnected": "Frakoblet",
+                "newtab": "Åpne i ny fane"
+            },
+            "cs": {
+                "title": "Konzole WebSerial",
+                "timestamps": "Časová razítka",
+                "autoscroll": "Automatické posouvání",
+                "export": "Exportovat",
+                "clear": "Vymazat",
+                "back": "Zpět",
+                "connecting": "Připojování...",
+                "connected": "Připojeno",
+                "disconnected": "Odpojeno",
+                "newtab": "Otevřít v nové záložce"
+            }
+        };
+
+        const lang = localStorage.getItem('lang') || 'en';
+        const t = (key) => (T[lang] && T[lang][key]) || T['en'][key] || T['de'][key] || key;
+
+        // Apply localization
+        document.getElementById('title-text').innerHTML = t('title');
+        document.getElementById('label-ts').textContent = t('timestamps');
+        document.getElementById('label-scroll').textContent = t('autoscroll');
+        document.getElementById('btn-export').textContent = t('export');
+        document.getElementById('btn-clear').textContent = t('clear');
+        document.getElementById('btn-back').textContent = t('back');
+        document.getElementById('btn-newtab').textContent = t('newtab');
+        const statusTextEl = document.getElementById('serial-status-text');
+        if (statusTextEl) statusTextEl.textContent = t('disconnected');
+
+        // Check query params to handle iframe vs standalone presentation
+        const params = new URLSearchParams(window.location.search);
+        const isEmbed = params.get('embed') === 'true';
+
+        if (isEmbed) {
+            document.body.classList.add('embedded');
+            document.getElementById('header-logo').style.display = 'none';
+        } else {
+            document.getElementById('btn-newtab').style.display = 'none';
+        }
+
+        function goBack(event) {
+            if (isEmbed) {
+                event.preventDefault();
+                if (window.parent && typeof window.parent.showSection === 'function') {
+                    window.parent.showSection('system');
+                }
+            }
+        }
+
+        let serialEventSource = null;
+        let serialLogsBuffer = [];
+
+        function connectSerial() {
+            if (serialEventSource) return;
+            const container = document.getElementById('serial-log-container');
+            const statusEl = document.getElementById('serial-status');
+
+            if (statusEl) {
+                statusEl.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--warning); box-shadow:0 0 6px var(--warning);"></span> ${t('connecting')}`;
+            }
+
+            serialEventSource = new EventSource('/api/serial');
+
+            serialEventSource.addEventListener('log', function (e) {
+                appendSerialLog(e.data);
+            });
+
+            serialEventSource.onopen = function () {
+                if (statusEl) {
+                    statusEl.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent);"></span> ${t('connected')}`;
+                }
+            };
+
+            serialEventSource.onerror = function () {
+                if (statusEl) {
+                    statusEl.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--danger); box-shadow:0 0 6px var(--danger);"></span> ${t('disconnected')}`;
+                }
+            };
+        }
+
+        function appendSerialLog(text) {
+            const container = document.getElementById('serial-log-container');
+            if (!container) return;
+
+            const isTsChecked = document.getElementById('serial-opt-ts')?.checked;
+            const isScrollChecked = document.getElementById('serial-opt-scroll')?.checked;
+
+            let formattedText = text.replace(/\\x1B\\[[0-9;]*[a-zA-Z]/g, ''); // strip ansi escape codes
+
+            let color = 'inherit';
+            if (formattedText.toLowerCase().includes('error') || formattedText.includes('[E]') || formattedText.toLowerCase().includes('fail')) {
+                color = 'var(--danger)';
+            } else if (formattedText.toLowerCase().includes('warn') || formattedText.includes('[W]')) {
+                color = 'var(--warning)';
+            } else if (formattedText.toLowerCase().includes('success') || formattedText.toLowerCase().includes('ok') || formattedText.includes('[I]')) {
+                color = 'var(--accent)';
+            }
+
+            let timestampSpan = '';
+            if (isTsChecked) {
+                const now = new Date();
+                const tsStr = '[' + now.toLocaleTimeString('de-DE') + '.' + String(now.getMilliseconds()).padStart(3, '0') + '] ';
+                timestampSpan = `<span style="color:var(--text-muted); user-select:none;">${tsStr}</span>`;
+            }
+
+            const logLine = document.createElement('div');
+            logLine.style.color = color;
+            logLine.innerHTML = timestampSpan + escapeHtml(formattedText);
+
+            container.appendChild(logLine);
+            serialLogsBuffer.push((isTsChecked ? '[' + new Date().toISOString() + '] ' : '') + text);
+
+            while (container.childNodes.length > 1000) {
+                container.removeChild(container.firstChild);
+            }
+
+            if (serialLogsBuffer.length > 2000) {
+                serialLogsBuffer.shift();
+            }
+
+            if (isScrollChecked) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Auto-cleanup on unload to free connections
+        window.addEventListener('beforeunload', () => {
+            if (serialEventSource) {
+                serialEventSource.close();
+            }
+        });
+
+        function clearSerialLog() {
+            const container = document.getElementById('serial-log-container');
+            if (container) container.innerHTML = '';
+            serialLogsBuffer = [];
+        }
+
+        function exportSerialLog() {
+            if (serialLogsBuffer.length === 0) return;
+            const text = serialLogsBuffer.join('\n');
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'serial_log_' + new Date().toISOString().slice(0, 10) + '.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Start connection
+        connectSerial();
+    </script>
+</body>
+
+</html>

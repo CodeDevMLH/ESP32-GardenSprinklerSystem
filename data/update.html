@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTA Update - Gartensprenger</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .update-container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .drag-zone {
+            border: 2px dashed var(--text-muted);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            background: var(--bg-card);
+            cursor: pointer;
+            transition: all var(--transition);
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .drag-zone:hover,
+        .drag-zone.dragover {
+            border-color: var(--accent);
+            background: var(--border);
+            box-shadow: 0 0 16px rgba(82, 183, 136, 0.1);
+        }
+
+        .drag-zone svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--text-secondary);
+            transition: stroke var(--transition);
+        }
+
+        .drag-zone:hover svg,
+        .drag-zone.dragover svg {
+            stroke: var(--accent);
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-bar-bg {
+            background: var(--bg-input);
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-fill {
+            background: var(--accent);
+            height: 100%;
+            width: 0%;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .status-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        /* Premium Segmented Control */
+        .segmented-control {
+            display: flex;
+            position: relative;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 30px;
+            padding: 2px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .segmented-control input[type="radio"] {
+            display: none;
+        }
+
+        .segmented-control label {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            z-index: 2;
+            transition: color 0.25s ease;
+        }
+
+        .segmented-control input[type="radio"]:checked+label {
+            color: #fff;
+        }
+
+        .segmented-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            bottom: 2px;
+            width: calc(50% - 2px);
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+            border-radius: 28px;
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            box-shadow: 0 0 10px rgba(82, 183, 136, 0.15);
+        }
+
+        #type-filesystem:checked~.segmented-slider {
+            transform: translateX(100%);
+        }
+
+        .btn:disabled {
+            background: var(--bg-input) !important;
+            color: var(--text-muted) !important;
+            border: 1px solid var(--border-subtle) !important;
+            cursor: not-allowed;
+            opacity: 0.6;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="update-container card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+            <img src="/logo.svg" alt="Logo" style="width: 32px; height: 32px; object-fit: contain;">
+            <h2 style="font-size: 1.3rem; font-weight: 600;" id="title-text">OTA Update</h2>
+        </div>
+
+        <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.4;" id="desc-text">
+            Select a firmware or filesystem binary file (.bin) to update the system.
+        </p>
+
+        <!-- Sliding Segmented Switch -->
+        <div class="segmented-control">
+            <input type="radio" id="type-firmware" name="type" value="firmware" checked>
+            <label for="type-firmware" id="label-firmware">Firmware (App)</label>
+
+            <input type="radio" id="type-filesystem" name="type" value="filesystem">
+            <label for="type-filesystem" id="label-filesystem">Filesystem (FS)</label>
+
+            <div class="segmented-slider"></div>
+        </div>
+
+        <!-- Filesystem Settings & Notice -->
+        <div id="fs-warning" style="display: none; margin: -4px 0 16px 0;">
+            <label
+                style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--text-primary); margin-bottom: 10px; user-select: none;">
+                <input type="checkbox" id="cb-keep-config" checked
+                    style="width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;">
+                <span id="label-keep-config"></span>
+            </label>
+            <div id="fs-info-box"
+                style="padding: 12px 14px; background: rgba(82, 183, 136, 0.1); border: 1px solid var(--accent); border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45;">
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                    <svg id="fs-box-icon"
+                        style="width: 20px; height: 20px; flex-shrink: 0; color: var(--accent); margin-top: 1px;"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    <div>
+                        <strong id="fs-box-title" style="color: var(--accent);"></strong>
+                        <div id="fs-box-text" style="margin-top: 4px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <input type="file" id="file-input" accept=".bin" style="display: none;">
+
+        <div class="drag-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span id="drag-text" style="font-weight: 500; font-size: 0.95rem;">Drag file here or click to browse</span>
+            <span id="file-name"
+                style="font-size: 0.9rem; font-weight: 600; color: var(--accent); display: none;"></span>
+        </div>
+
+        <button class="btn btn-primary btn-block" id="btn-start" disabled onclick="startUpdate()">Start Update</button>
+
+        <div class="progress-container" id="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+            <div class="status-text" id="status-text">Upload: 0%</div>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center;">
+            <a href="/" class="btn btn-secondary" style="font-size: 0.85rem;" id="btn-back">Back</a>
+        </div>
+
+        <!-- System & Hardware info footer -->
+        <div
+            style="margin-top: 20px; border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted);">
+            <span>Version: <strong id="fw-version">--</strong></span>
+            <span>MAC/ID: <strong id="hw-id">--</strong></span>
+        </div>
+    </div>
+
+    <script>
+        // Apply theme from localStorage
+        const theme = localStorage.getItem('theme') || 'system';
+        let effTheme = theme;
+        if (theme === 'system') {
+            effTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', effTheme);
+
+        // MARK: Language localization
+        const T = {
+            "en": {
+                "title": "OTA Update",
+                "desc": "Select a firmware or filesystem binary file (.bin) to update the system.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Filesystem (FS)",
+                "keepConfig": "Preserve & merge existing configuration",
+                "keepConfigTitle": "Automatic Configuration Protection",
+                "keepConfigDesc": "Your settings (WiFi, channels, schedules, etc.) are kept in RAM and merged with new fields after flashing.",
+                "resetConfigTitle": "Configuration Reset",
+                "resetConfigDesc": "The filesystem and all settings (config.json) will be reset to factory defaults!",
+                "drag": "Drag file here or click to browse",
+                "start": "Start Update",
+                "back": "Back",
+                "errorNoFile": "Please select a file first.",
+                "errorInvalidFile": "Only .bin files are allowed.",
+                "statusUploading": "Uploading file... {percent}%",
+                "statusWriting": "Writing flash... Please wait.",
+                "statusSuccess": "Success! System is rebooting...",
+                "statusError": "Update failed!",
+                "rebooting": "Rebooting..."
+            },
+            "de": {
+                "title": "OTA Update",
+                "desc": "Wähle eine Firmware- oder Dateisystem-Datei (.bin) aus, um das System zu aktualisieren.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Dateisystem (FS)",
+                "keepConfig": "Bestehende Konfiguration beibehalten & zusammenführen",
+                "keepConfigTitle": "Automatischer Konfigurationsschutz",
+                "keepConfigDesc": "Deine Einstellungen (WLAN, Kanäle, Zeitpläne etc.) werden im RAM gesichert und nach dem Flashen mit neuen Feldern zusammengeführt.",
+                "resetConfigTitle": "Konfigurations-Reset",
+                "resetConfigDesc": "Das Dateisystem und alle Einstellungen (config.json) werden auf die Standard-Werkseinstellungen zurückgesetzt!",
+                "drag": "Datei hierher ziehen oder klicken",
+                "start": "Update starten",
+                "back": "Zurück",
+                "errorNoFile": "Bitte wähle zuerst eine Datei aus.",
+                "errorInvalidFile": "Nur .bin Dateien sind erlaubt.",
+                "statusUploading": "Lade Datei hoch... {percent}%",
+                "statusWriting": "Schreibe Flash... Bitte warten.",
+                "statusSuccess": "Erfolgreich! Das System startet neu...",
+                "statusError": "Update fehlgeschlagen!",
+                "rebooting": "Neustart läuft..."
+            },
+            "fr": {
+                "title": "Mise à jour OTA",
+                "desc": "Sélectionnez un fichier binaire (.bin) de firmware ou de système de fichiers pour mettre à jour le système.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Système de fichiers (FS)",
+                "keepConfig": "Conserver et fusionner la configuration existante",
+                "keepConfigTitle": "Protection automatique de la configuration",
+                "keepConfigDesc": "Vos paramètres (WiFi, canaux, planifications, etc.) sont conservés en RAM et fusionnés après le flash.",
+                "resetConfigTitle": "Réinitialisation de la configuration",
+                "resetConfigDesc": "Le système de fichiers et tous les paramètres (config.json) seront réinitialisés aux valeurs d'usine !",
+                "drag": "Glissez le fichier ici ou cliquez pour parcourir",
+                "start": "Lancer la mise à jour",
+                "back": "Retour",
+                "errorNoFile": "Veuillez d'abord sélectionner un fichier.",
+                "errorInvalidFile": "Seuls les fichiers .bin sont autorisés.",
+                "statusUploading": "Téléversement du fichier... {percent}%",
+                "statusWriting": "Écriture dans la mémoire flash... Veuillez patienter.",
+                "statusSuccess": "Succès ! Le système redémarre...",
+                "statusError": "Échec de la mise à jour !",
+                "rebooting": "Redémarrage en cours..."
+            },
+            "es": {
+                "title": "Actualización OTA",
+                "desc": "Selecciona un archivo binario (.bin) de firmware o sistema de archivos para actualizar el sistema.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Sistema de archivos (FS)",
+                "keepConfig": "Conservar y fusionar la configuración existente",
+                "keepConfigTitle": "Protección automática de configuración",
+                "keepConfigDesc": "Tus ajustes (WiFi, canales, horarios, etc.) se guardan en RAM y se fusionan después de flashear.",
+                "resetConfigTitle": "Restablecimiento de configuración",
+                "resetConfigDesc": "¡El sistema de archivos y todos los ajustes (config.json) se restablecerán a los valores de fábrica!",
+                "drag": "Arrastra el archivo aquí o haz clic para buscar",
+                "start": "Iniciar actualización",
+                "back": "Volver",
+                "errorNoFile": "Por favor, selecciona un archivo primero.",
+                "errorInvalidFile": "Solo se permiten archivos .bin.",
+                "statusUploading": "Subiendo archivo... {percent}%",
+                "statusWriting": "Escribiendo en memoria flash... Por favor, espera.",
+                "statusSuccess": "¡Éxito! El sistema se está reiniciando...",
+                "statusError": "¡Actualización fallida!",
+                "rebooting": "Reiniciando..."
+            },
+            "it": {
+                "title": "Aggiornamento OTA",
+                "desc": "Seleziona un file binario (.bin) del firmware o del file system per aggiornare il sistema.",
+                "firmware": "Firmware (App)",
+                "filesystem": "File system (FS)",
+                "keepConfig": "Mantieni e unisci la configurazione esistente",
+                "keepConfigTitle": "Protezione automatica della configurazione",
+                "keepConfigDesc": "Le tue impostazioni (WiFi, canali, orari, ecc.) vengono salvate in RAM e unite dopo il flashing.",
+                "resetConfigTitle": "Ripristino configurazione",
+                "resetConfigDesc": "Il file system e tutte le impostazioni (config.json) verranno ripristinati ai valori di fabbrica!",
+                "drag": "Trascina il file qui o clicca per sfogliare",
+                "start": "Avvia aggiornamento",
+                "back": "Indietro",
+                "errorNoFile": "Seleziona prima un file.",
+                "errorInvalidFile": "Sono ammessi solo file .bin.",
+                "statusUploading": "Caricamento file... {percent}%",
+                "statusWriting": "Scrittura flash in corso... Attendere.",
+                "statusSuccess": "Operazione riuscita! Riavvio del sistema in corso...",
+                "statusError": "Aggiornamento non riuscito!",
+                "rebooting": "Riavvio in corso..."
+            },
+            "nl": {
+                "title": "OTA-update",
+                "desc": "Selecteer een firmware- of bestandssysteembestand (.bin) om het systeem bij te werken.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Bestandssysteem (FS)",
+                "keepConfig": "Bestaande configuratie behouden & samenvoegen",
+                "keepConfigTitle": "Automatische configuratiebescherming",
+                "keepConfigDesc": "Uw instellingen (WiFi, kanalen, schema's, enz.) worden in RAM bewaard en samengevoegd na het flashen.",
+                "resetConfigTitle": "Configuratie reset",
+                "resetConfigDesc": "Het bestandssysteem en alle instellingen (config.json) worden teruggezet naar de fabrieksinstellingen!",
+                "drag": "Sleep bestand hierheen of klik om te bladeren",
+                "start": "Update starten",
+                "back": "Terug",
+                "errorNoFile": "Selecteer eerst een bestand.",
+                "errorInvalidFile": "Alleen .bin-bestanden zijn toegestaan.",
+                "statusUploading": "Bestand uploaden... {percent}%",
+                "statusWriting": "Flash schrijven... Even geduld a.u.b.",
+                "statusSuccess": "Succesvol! Systeem start opnieuw op...",
+                "statusError": "Update mislukt!",
+                "rebooting": "Bezig met herstarten..."
+            },
+            "da": {
+                "title": "OTA-opdatering",
+                "desc": "Vælg en firmware- eller filsystembinær fil (.bin) for at opdatere systemet.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Filsystem (FS)",
+                "keepConfig": "Bevar og flet eksisterende konfiguration",
+                "keepConfigTitle": "Automatisk konfigurationsbeskyttelse",
+                "keepConfigDesc": "Dine indstillinger (WiFi, kanaler, tidsplaner osv.) bevares i RAM og flettes efter flash.",
+                "resetConfigTitle": "Nulstilling af konfiguration",
+                "resetConfigDesc": "Filsystemet og alle indstillinger (config.json) nulstilles til fabriksstandarder!",
+                "drag": "Træk filen hertil eller klik for at vælge",
+                "start": "Start opdatering",
+                "back": "Tilbage",
+                "errorNoFile": "Vælg venligst en fil først.",
+                "errorInvalidFile": "Kun .bin-filer er tilladt.",
+                "statusUploading": "Uploader fil... {percent}%",
+                "statusWriting": "Skriver flash... Vent venligst.",
+                "statusSuccess": "Succes! Systemet genstarter...",
+                "statusError": "Opdatering mislykkedes!",
+                "rebooting": "Genstarter..."
+            },
+            "pl": {
+                "title": "Aktualizacja OTA",
+                "desc": "Wybierz plik binarny (.bin) oprogramowania układowego lub systemu plików, aby zaktualizować system.",
+                "firmware": "Oprogramowanie (App)",
+                "filesystem": "System plików (FS)",
+                "keepConfig": "Zachowaj i scal istniejącą konfigurację",
+                "keepConfigTitle": "Automatyczna ochrona konfiguracji",
+                "keepConfigDesc": "Twoje ustawienia (WiFi, kanały, harmonogramy itp.) są zapisywane w pamięci RAM i scalane po wgraniu.",
+                "resetConfigTitle": "Reset konfiguracji",
+                "resetConfigDesc": "System plików i wszystkie ustawienia (config.json) zostaną przywrócone do ustawień fabrycznych!",
+                "drag": "Przeciągnij plik tutaj lub kliknij, aby wybrać",
+                "start": "Rozpocznij aktualizację",
+                "back": "Wstecz",
+                "errorNoFile": "Proszę najpierw wybrać plik.",
+                "errorInvalidFile": "Dozwolone są tylko pliki .bin.",
+                "statusUploading": "Przesyłanie pliku... {percent}%",
+                "statusWriting": "Zapisywanie pamięci flash... Proszę czekać.",
+                "statusSuccess": "Sukces! System uruchamia się ponownie...",
+                "statusError": "Aktualizacja nie powiodła się!",
+                "rebooting": "Ponowne uruchamianie..."
+            },
+            "pt": {
+                "title": "Atualização OTA",
+                "desc": "Selecione um ficheiro binário (.bin) de firmware ou sistema de ficheiros para atualizar o sistema.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Sistema de ficheiros (FS)",
+                "keepConfig": "Manter e intercalar a configuração existente",
+                "keepConfigTitle": "Proteção automática de configuração",
+                "keepConfigDesc": "As suas definições (WiFi, canais, agendamentos, etc.) são guardadas na RAM e fundidas após a gravação.",
+                "resetConfigTitle": "Reposição de configuração",
+                "resetConfigDesc": "O sistema de ficheiros e todas as configurações (config.json) serão repostos para as predefinições de fábrica!",
+                "drag": "Arraste o ficheiro para aqui ou clique para procurar",
+                "start": "Iniciar atualização",
+                "back": "Voltar",
+                "errorNoFile": "Por favor, selecione um ficheiro primeiro.",
+                "errorInvalidFile": "Apenas ficheiros .bin são permitidos.",
+                "statusUploading": "A carregar ficheiro... {percent}%",
+                "statusWriting": "A gravar flash... Por favor, aguarde.",
+                "statusSuccess": "Sucesso! O sistema está a reiniciar...",
+                "statusError": "Falha na atualização!",
+                "rebooting": "A reiniciar..."
+            },
+            "sv": {
+                "title": "OTA-uppdatering",
+                "desc": "Välj en firmware- eller filsystembinär fil (.bin) för att uppdatera systemet.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Filsystem (FS)",
+                "keepConfig": "Behåll och sammanfoga befintlig konfiguration",
+                "keepConfigTitle": "Automatiskt konfigurationsskydd",
+                "keepConfigDesc": "Dina inställningar (WiFi, kanaler, scheman etc.) sparas i RAM och sammanfogas efter flashning.",
+                "resetConfigTitle": "Återställning av konfiguration",
+                "resetConfigDesc": "Filsystemet och alla inställningar (config.json) återställs till fabriksstandard!",
+                "drag": "Dra filen hit eller klicka för att bläddra",
+                "start": "Starta uppdatering",
+                "back": "Tillbaka",
+                "errorNoFile": "Välj en fil först.",
+                "errorInvalidFile": "Endast .bin-filer är tillåtna.",
+                "statusUploading": "Laddar upp fil... {percent}%",
+                "statusWriting": "Skriver flash... Var god vänta.",
+                "statusSuccess": "Klart! Systemet startar om...",
+                "statusError": "Uppdateringen misslyckades!",
+                "rebooting": "Startar om..."
+            },
+            "no": {
+                "title": "OTA-oppdatering",
+                "desc": "Velg en firmware- eller filsystembinærfil (.bin) for å oppdatere systemet.",
+                "firmware": "Firmware (App)",
+                "filesystem": "Filsystem (FS)",
+                "keepConfig": "Behold og slå sammen eksisterende konfigurasjon",
+                "keepConfigTitle": "Automatisk konfigurasjonsbeskyttelse",
+                "keepConfigDesc": "Dine innstillinger (WiFi, kanaler, tidsplaner osv.) lagres i RAM og slås sammen etter flashing.",
+                "resetConfigTitle": "Tilbakestilling av konfigurasjon",
+                "resetConfigDesc": "Filsystemet og alle innstillinger (config.json) tilbakestilles til fabrikkstandard!",
+                "drag": "Dra filen hit eller klikk for å bla gjennom",
+                "start": "Start oppdatering",
+                "back": "Tilbake",
+                "errorNoFile": "Vennligst velg en fil først.",
+                "errorInvalidFile": "Kun .bin-filer er tillatt.",
+                "statusUploading": "Laster opp fil... {percent}%",
+                "statusWriting": "Skriver flash... Vennligst vent.",
+                "statusSuccess": "Vellykket! Systemet starter på nytt...",
+                "statusError": "Oppdatering mislyktes!",
+                "rebooting": "Starter på nytt..."
+            },
+            "cs": {
+                "title": "OTA Aktualizace",
+                "desc": "Vyberte binární soubor (.bin) firmwaru nebo souborového systému pro aktualizaci systému.",
+                "firmware": "Firmware (Aplikace)",
+                "filesystem": "Souborový systém (FS)",
+                "keepConfig": "Zachovat a sloučit stávající konfiguraci",
+                "keepConfigTitle": "Automatická ochrana konfigurace",
+                "keepConfigDesc": "Vaše nastavení (WiFi, kanály, plány atd.) se uloží do RAM a po nahrání se sloučí s novými poli.",
+                "resetConfigTitle": "Reset konfigurace",
+                "resetConfigDesc": "Souborový systém a všechna nastavení (config.json) budou obnoveny do továrního nastavení!",
+                "drag": "Přetáhněte soubor sem nebo klikněte pro výběr",
+                "start": "Spustit aktualizaci",
+                "back": "Zpět",
+                "errorNoFile": "Nejprve vyberte soubor.",
+                "errorInvalidFile": "Jsou povoleny pouze soubory .bin.",
+                "statusUploading": "Nahrávání souboru... {percent}%",
+                "statusWriting": "Zapisování do flash paměti... Počkejte prosím.",
+                "statusSuccess": "Úspěch! Systém se restartuje...",
+                "statusError": "Aktualizace se nezdařila!",
+                "rebooting": "Restartování..."
+            }
+        };
+
+        const lang = localStorage.getItem('lang') || 'en';
+        const t = (key) => (T[lang] && T[lang][key]) || T['en'][key] || T['de'][key] || key;
+
+        // Apply localization
+        document.getElementById('title-text').textContent = t('title');
+        document.getElementById('desc-text').textContent = t('desc');
+        document.getElementById('label-firmware').textContent = t('firmware');
+        document.getElementById('label-filesystem').textContent = t('filesystem');
+        document.getElementById('label-keep-config').textContent = t('keepConfig');
+        document.getElementById('drag-text').textContent = t('drag');
+        document.getElementById('btn-start').textContent = t('start');
+        document.getElementById('btn-back').textContent = t('back');
+
+        const typeFsRadio = document.getElementById('type-filesystem');
+        const typeFwRadio = document.getElementById('type-firmware');
+        const fsWarningEl = document.getElementById('fs-warning');
+        const cbKeepConfig = document.getElementById('cb-keep-config');
+        const fsInfoBox = document.getElementById('fs-info-box');
+        const fsBoxIcon = document.getElementById('fs-box-icon');
+        const fsBoxTitle = document.getElementById('fs-box-title');
+        const fsBoxText = document.getElementById('fs-box-text');
+
+        function updateFsWarning() {
+            if (!fsWarningEl) return;
+            fsWarningEl.style.display = typeFsRadio.checked ? 'block' : 'none';
+            if (cbKeepConfig.checked) {
+                fsInfoBox.style.background = 'rgba(82, 183, 136, 0.1)';
+                fsInfoBox.style.borderColor = 'var(--accent)';
+                fsBoxIcon.style.color = 'var(--accent)';
+                fsBoxIcon.innerHTML = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>';
+                fsBoxTitle.style.color = 'var(--accent)';
+                fsBoxTitle.textContent = t('keepConfigTitle');
+                fsBoxText.textContent = t('keepConfigDesc');
+            } else {
+                fsInfoBox.style.background = 'rgba(239, 68, 68, 0.1)';
+                fsInfoBox.style.borderColor = 'var(--danger)';
+                fsBoxIcon.style.color = 'var(--danger)';
+                fsBoxIcon.innerHTML = '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>';
+                fsBoxTitle.style.color = 'var(--danger)';
+                fsBoxTitle.textContent = t('resetConfigTitle');
+                fsBoxText.textContent = t('resetConfigDesc');
+            }
+        }
+
+        typeFsRadio.addEventListener('change', updateFsWarning);
+        typeFwRadio.addEventListener('change', updateFsWarning);
+        cbKeepConfig.addEventListener('change', updateFsWarning);
+        updateFsWarning();
+
+        let selectedFile = null;
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileNameEl = document.getElementById('file-name');
+        const dragTextEl = document.getElementById('drag-text');
+        const btnStart = document.getElementById('btn-start');
+
+        // Fetch system info to show current version & MAC
+        async function fetchSystemInfo() {
+            try {
+                const res = await fetch('/api/system');
+                if (res.ok) {
+                    const systemData = await res.json();
+                    document.getElementById('fw-version').textContent = systemData.version || 'v2.4.0';
+                    document.getElementById('hw-id').textContent = systemData.mac || systemData.chipId || '-';
+                }
+            } catch (e) {
+                // Ignore fallback
+            }
+        }
+        document.addEventListener('DOMContentLoaded', fetchSystemInfo);
+
+        // Drag events
+        ['dragenter', 'dragover'].forEach(name => {
+            dropZone.addEventListener(name, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(name => {
+            dropZone.addEventListener(name, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) handleFiles(files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (fileInput.files.length) handleFiles(fileInput.files);
+        });
+
+        function handleFiles(files) {
+            selectedFile = files[0];
+            if (!selectedFile.name.endsWith('.bin')) {
+                alert(t('errorInvalidFile') || "Only .bin files are allowed.");
+                selectedFile = null;
+                btnStart.disabled = true;
+                return;
+            }
+            dragTextEl.style.display = 'none';
+            fileNameEl.textContent = selectedFile.name + " (" + Math.round(selectedFile.size / 1024) + " KB)";
+            fileNameEl.style.display = 'block';
+            btnStart.disabled = false;
+
+            // Auto-detect type if name contains spiffs or littlefs
+            const name = selectedFile.name.toLowerCase();
+            if (name.includes('spiffs') || name.includes('littlefs') || name.includes('fs.bin')) {
+                document.getElementById('type-filesystem').checked = true;
+            } else {
+                document.getElementById('type-firmware').checked = true;
+            }
+            updateFsWarning();
+        }
+
+        function startUpdate() {
+            if (!selectedFile) return;
+
+            // Hide select UI, show progress
+            dropZone.style.pointerEvents = 'none';
+            btnStart.style.display = 'none';
+            document.querySelectorAll('input[name="type"]').forEach(el => el.disabled = true);
+
+            const progressContainer = document.getElementById('progress-container');
+            const progressFill = document.getElementById('progress-fill');
+            const statusText = document.getElementById('status-text');
+            progressContainer.style.display = 'block';
+
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const fd = new FormData();
+
+            let uploadName = selectedFile.name;
+            if (type === 'filesystem' && !uploadName.toLowerCase().includes('littlefs')) {
+                uploadName = 'littlefs_' + uploadName;
+            }
+
+            fd.append('update', selectedFile, uploadName);
+
+            const keepConfig = document.getElementById('cb-keep-config')?.checked !== false;
+            let updateUrl = '/update?type=' + encodeURIComponent(type) + '&keep_config=' + (keepConfig ? '1' : '0');
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', updateUrl, true);
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressFill.style.width = percent + '%';
+                    if (percent < 100) {
+                        statusText.textContent = t('statusUploading').replace('{percent}', percent);
+                    } else {
+                        statusText.textContent = t('statusWriting');
+                    }
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (xhr.status === 200 && xhr.responseText === 'OK') {
+                    progressFill.style.backgroundColor = 'var(--success)';
+                    progressFill.style.boxShadow = '0 0 8px var(--success)';
+                    statusText.textContent = t('statusSuccess');
+                    statusText.style.color = 'var(--success)';
+
+                    // Poll server to check when it reboots and comes back online
+                    let checkInterval = setInterval(() => {
+                        fetch('/api/status')
+                            .then(res => {
+                                if (res.ok) {
+                                    clearInterval(checkInterval);
+                                    window.location.href = '/';
+                                }
+                            })
+                            .catch(() => {
+                                statusText.textContent = t('rebooting');
+                            });
+                    }, 2000);
+                } else {
+                    progressFill.style.backgroundColor = 'var(--danger)';
+                    progressFill.style.boxShadow = '0 0 8px var(--danger)';
+                    statusText.textContent = t('statusError') + " (Status: " + xhr.status + ")";
+                    statusText.style.color = 'var(--danger)';
+                    dropZone.style.pointerEvents = 'auto';
+                    btnStart.style.display = 'block';
+                    btnStart.disabled = false;
+                    document.querySelectorAll('input[name="type"]').forEach(el => el.disabled = false);
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                progressFill.style.backgroundColor = 'var(--danger)';
+                progressFill.style.boxShadow = '0 0 8px var(--danger)';
+                statusText.textContent = t('statusError');
+                statusText.style.color = 'var(--danger)';
+                dropZone.style.pointerEvents = 'auto';
+                btnStart.style.display = 'block';
+                btnStart.disabled = false;
+                document.querySelectorAll('input[name="type"]').forEach(el => el.disabled = false);
+            });
+
+            xhr.send(fd);
+        }
+    </script>
+</body>
+
+</html>
